@@ -1,0 +1,954 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="theme-color" content="#0f0820">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <title>Chart Builder Canvas</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        :root {
+            --bg-primary: #0a0515;
+            --bg-secondary: #110a1f;
+            --bg-tertiary: #1a1128;
+            --bg-card: #1f1733;
+            --bg-card-hover: #261d3d;
+            --purple-primary: #8b5cf6;
+            --purple-light: #a78bfa;
+            --purple-dark: #6d28d9;
+            --text-primary: #ffffff;
+            --text-secondary: #c4b5fd;
+            --text-muted: #a78bfa;
+            --border-color: #2d1f47;
+            --success: #10b981;
+            --danger: #ef4444;
+        }
+
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+            background: linear-gradient(135deg, var(--bg-primary) 0%, var(--bg-secondary) 100%);
+            min-height: 100vh;
+            color: var(--text-primary);
+            padding: 20px;
+            overflow-x: hidden;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+
+        .header {
+            background: rgba(31, 23, 51, 0.5);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            border: 1.5px solid rgba(139, 92, 246, 0.3);
+            padding: 20px 25px;
+            border-radius: 16px;
+            margin-bottom: 20px;
+            box-shadow: 0 4px 16px rgba(0, 0, 0, 0.3), inset 0 1px 2px rgba(139, 92, 246, 0.1);
+            text-align: center;
+        }
+
+        .header h1 {
+            font-size: 1.8em;
+            font-weight: 700;
+            background: linear-gradient(135deg, var(--purple-primary), var(--purple-light));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .main-grid {
+            display: grid;
+            grid-template-columns: 300px 1fr 250px;
+            gap: 20px;
+            margin-bottom: 20px;
+        }
+
+        @media (max-width: 1200px) {
+            .main-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .panel {
+            background: rgba(31, 23, 51, 0.5);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            border: 1.5px solid rgba(139, 92, 246, 0.3);
+            border-radius: 16px;
+            padding: 20px;
+            box-shadow: 0 4px 16px rgba(0, 0, 0, 0.3), inset 0 1px 2px rgba(139, 92, 246, 0.1);
+        }
+
+        .panel h2 {
+            font-size: 1.2em;
+            margin-bottom: 15px;
+            color: var(--purple-light);
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .toolbar {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 10px;
+            max-height: 70vh;
+            overflow-y: auto;
+            padding-right: 5px;
+        }
+
+        .toolbar::-webkit-scrollbar {
+            width: 8px;
+        }
+
+        .toolbar::-webkit-scrollbar-track {
+            background: rgba(31, 23, 51, 0.5);
+            border-radius: 4px;
+        }
+
+        .toolbar::-webkit-scrollbar-thumb {
+            background: var(--purple-primary);
+            border-radius: 4px;
+        }
+
+        .emoji-btn {
+            padding: 15px;
+            border: 1.5px solid rgba(139, 92, 246, 0.3);
+            background: rgba(31, 23, 51, 0.5);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            border-radius: 12px;
+            cursor: pointer;
+            transition: all 0.2s;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 8px;
+            min-height: 80px;
+            justify-content: center;
+        }
+
+        .emoji-btn:hover {
+            transform: translateY(-2px);
+            border-color: var(--purple-primary);
+            box-shadow: 0 6px 20px rgba(139, 92, 246, 0.3);
+        }
+
+        .emoji-btn:active {
+            transform: translateY(0);
+        }
+
+        .emoji-btn span {
+            font-size: 0.75em;
+            color: var(--text-muted);
+            text-align: center;
+        }
+
+        .canvas-wrapper {
+            position: relative;
+            background: rgba(31, 23, 51, 0.5);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            border: 1.5px solid rgba(139, 92, 246, 0.3);
+            border-radius: 16px;
+            padding: 20px;
+            box-shadow: 0 4px 16px rgba(0, 0, 0, 0.3), inset 0 1px 2px rgba(139, 92, 246, 0.1);
+        }
+
+        .canvas-container {
+            position: relative;
+            width: 100%;
+            height: 600px;
+            background: linear-gradient(135deg, rgba(15, 8, 32, 0.8) 0%, rgba(26, 17, 40, 0.8) 100%);
+            border: 2px solid var(--purple-primary);
+            border-radius: 12px;
+            overflow: hidden;
+            touch-action: none;
+        }
+
+        .draggable-emoji {
+            position: absolute;
+            cursor: move;
+            user-select: none;
+            z-index: 1;
+            transition: filter 0.2s;
+        }
+
+        .draggable-emoji.selected {
+            filter: drop-shadow(0 0 12px rgba(139, 92, 246, 0.8));
+        }
+
+        .draggable-emoji:hover {
+            filter: drop-shadow(0 0 8px rgba(139, 92, 246, 0.5));
+        }
+
+        .controls-panel {
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+        }
+
+        .control-group {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .control-group label {
+            font-size: 0.9em;
+            color: var(--text-secondary);
+            font-weight: 600;
+        }
+
+        .slider-control {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .slider-control input[type="range"] {
+            flex: 1;
+            height: 6px;
+            background: rgba(31, 23, 51, 0.5);
+            border-radius: 3px;
+            outline: none;
+            -webkit-appearance: none;
+        }
+
+        .slider-control input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            width: 18px;
+            height: 18px;
+            background: var(--purple-primary);
+            border-radius: 50%;
+            cursor: pointer;
+        }
+
+        .slider-control input[type="range"]::-moz-range-thumb {
+            width: 18px;
+            height: 18px;
+            background: var(--purple-primary);
+            border-radius: 50%;
+            cursor: pointer;
+            border: none;
+        }
+
+        .slider-value {
+            min-width: 50px;
+            text-align: right;
+            color: var(--purple-light);
+            font-weight: 600;
+        }
+
+        .joystick {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 8px;
+            margin-top: 10px;
+        }
+
+        .joystick-btn {
+            padding: 12px;
+            background: rgba(31, 23, 51, 0.5);
+            border: 1.5px solid rgba(139, 92, 246, 0.3);
+            border-radius: 10px;
+            color: var(--text-primary);
+            cursor: pointer;
+            transition: all 0.2s;
+            font-size: 1.2em;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .joystick-btn:hover {
+            background: var(--bg-card-hover);
+            border-color: var(--purple-primary);
+        }
+
+        .joystick-btn:active {
+            transform: scale(0.95);
+        }
+
+        .btn {
+            padding: 12px 20px;
+            border: 1.5px solid rgba(255, 255, 255, 0.2);
+            border-radius: 12px;
+            font-size: 0.95em;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s;
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3), inset 0 1px 2px rgba(255, 255, 255, 0.1);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            width: 100%;
+        }
+
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(0, 0, 0, 0.4);
+        }
+
+        .btn:active {
+            transform: scale(0.98);
+        }
+
+        .btn-primary {
+            background: rgba(139, 92, 246, 0.4);
+            color: #e9d5ff;
+        }
+
+        .btn-primary:hover {
+            background: rgba(139, 92, 246, 0.6);
+        }
+
+        .btn-success {
+            background: rgba(16, 185, 129, 0.4);
+            color: #d1fae5;
+        }
+
+        .btn-success:hover {
+            background: rgba(16, 185, 129, 0.6);
+        }
+
+        .btn-danger {
+            background: rgba(239, 68, 68, 0.4);
+            color: #fecaca;
+        }
+
+        .btn-danger:hover {
+            background: rgba(239, 68, 68, 0.6);
+        }
+
+        .btn-secondary {
+            background: rgba(31, 23, 51, 0.4);
+            color: var(--text-secondary);
+        }
+
+        .btn-secondary:hover {
+            background: rgba(31, 23, 51, 0.6);
+        }
+
+        .actions {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            margin-top: 20px;
+        }
+
+        .info-box {
+            background: rgba(139, 92, 246, 0.1);
+            border: 1px solid rgba(139, 92, 246, 0.3);
+            border-radius: 12px;
+            padding: 15px;
+            margin-top: 15px;
+        }
+
+        .info-box h3 {
+            color: var(--purple-light);
+            font-size: 0.95em;
+            margin-bottom: 8px;
+        }
+
+        .info-box ul {
+            font-size: 0.85em;
+            color: var(--text-muted);
+            margin-left: 20px;
+        }
+
+        .info-box li {
+            margin: 4px 0;
+        }
+
+        .custom-emojis-list {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            max-height: 200px;
+            overflow-y: auto;
+            margin-top: 10px;
+        }
+
+        .custom-emoji-item {
+            background: rgba(31, 23, 51, 0.5);
+            border: 1px solid rgba(139, 92, 246, 0.3);
+            border-radius: 8px;
+            padding: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+        }
+
+        .custom-emoji-item span {
+            font-size: 0.9em;
+            color: var(--text-secondary);
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🎨 Chart Builder Canvas</h1>
+        </div>
+
+        <div class="main-grid">
+            <!-- Left Panel: Emoji Toolbar -->
+            <div class="panel">
+                <h2>📊 Candlestick Patterns</h2>
+                <div class="toolbar" id="toolbar"></div>
+            </div>
+
+            <!-- Center: Canvas -->
+            <div class="canvas-wrapper">
+                <div class="canvas-container" id="canvas"></div>
+            </div>
+
+            <!-- Right Panel: Controls -->
+            <div class="panel controls-panel">
+                <h2>⚙️ Controls</h2>
+                
+                <div class="control-group">
+                    <label>Size</label>
+                    <div class="slider-control">
+                        <input type="range" id="sizeSlider" min="30" max="120" value="60" oninput="updateSize(this.value)">
+                        <span class="slider-value" id="sizeValue">60px</span>
+                    </div>
+                </div>
+
+                <div class="control-group">
+                    <label>Length (Height)</label>
+                    <div class="slider-control">
+                        <input type="range" id="lengthSlider" min="50" max="200" value="100" oninput="updateLength(this.value)">
+                        <span class="slider-value" id="lengthValue">100%</span>
+                    </div>
+                </div>
+
+                <div class="control-group">
+                    <label>Position (Joystick)</label>
+                    <div class="joystick">
+                        <div></div>
+                        <button class="joystick-btn" onclick="moveSelected(0, -5)">▲</button>
+                        <div></div>
+                        <button class="joystick-btn" onclick="moveSelected(-5, 0)">◄</button>
+                        <div style="background: rgba(139, 92, 246, 0.2); border-radius: 10px;"></div>
+                        <button class="joystick-btn" onclick="moveSelected(5, 0)">►</button>
+                        <div></div>
+                        <button class="joystick-btn" onclick="moveSelected(0, 5)">▼</button>
+                        <div></div>
+                    </div>
+                </div>
+
+                <div class="actions">
+                    <button class="btn btn-success" onclick="saveCanvas()">💾 Save</button>
+                    <button class="btn btn-primary" onclick="addCustomEmoji()">➕ Add This Emoji</button>
+                    <button class="btn btn-secondary" onclick="undo()">↶ Undo</button>
+                    <button class="btn btn-danger" onclick="clearCanvas()">🗑️ Clear</button>
+                    <button class="btn btn-secondary" onclick="cancelChanges()">✕ Cancel</button>
+                </div>
+
+                <div class="info-box">
+                    <h3>💡 Quick Guide</h3>
+                    <ul>
+                        <li>Click emoji to add</li>
+                        <li>Drag to position</li>
+                        <li>Use joystick for precision</li>
+                        <li>Adjust size & length</li>
+                        <li>Save your creation!</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+
+        <!-- Custom Emojis Section -->
+        <div class="panel">
+            <h2>✨ Your Custom Emojis</h2>
+            <div class="custom-emojis-list" id="customEmojisList"></div>
+        </div>
+    </div>
+
+    <script>
+        let emojiCounter = 0;
+        let currentSize = 60;
+        let currentLength = 100;
+        let selectedEmoji = null;
+        let isDragging = false;
+        let offsetX = 0;
+        let offsetY = 0;
+        let history = [];
+        let customEmojis = [];
+
+        // Load custom emojis from localStorage
+        function loadCustomEmojis() {
+            const saved = localStorage.getItem('customChartEmojis');
+            if (saved) {
+                customEmojis = JSON.parse(saved);
+                updateCustomEmojisList();
+            }
+        }
+
+        // Candlestick SVG templates
+        const candleTemplates = {
+            'doji': {
+                name: 'Doji',
+                svg: (size, length) => `<svg width="${size}" height="${size * length / 100}" viewBox="0 0 100 ${100 * length / 100}"><line x1="50" y1="${10 * length / 100}" x2="50" y2="${47 * length / 100}" stroke="#718096" stroke-width="3"/><rect x="35" y="${48 * length / 100}" width="30" height="${4 * length / 100}" fill="#a0aec0"/><line x1="50" y1="${52 * length / 100}" x2="50" y2="${90 * length / 100}" stroke="#718096" stroke-width="3"/></svg>`
+            },
+            'green': {
+                name: 'Green Candle',
+                svg: (size, length) => `<svg width="${size}" height="${size * length / 100}" viewBox="0 0 100 ${100 * length / 100}"><line x1="50" y1="${10 * length / 100}" x2="50" y2="${30 * length / 100}" stroke="#38a169" stroke-width="3"/><rect x="35" y="${30 * length / 100}" width="30" height="${45 * length / 100}" fill="#48bb78" rx="3"/><line x1="50" y1="${75 * length / 100}" x2="50" y2="${90 * length / 100}" stroke="#38a169" stroke-width="3"/></svg>`
+            },
+            'red': {
+                name: 'Red Candle',
+                svg: (size, length) => `<svg width="${size}" height="${size * length / 100}" viewBox="0 0 100 ${100 * length / 100}"><line x1="50" y1="${10 * length / 100}" x2="50" y2="${25 * length / 100}" stroke="#c53030" stroke-width="3"/><rect x="35" y="${25 * length / 100}" width="30" height="${50 * length / 100}" fill="#fc8181" rx="3"/><line x1="50" y1="${75 * length / 100}" x2="50" y2="${90 * length / 100}" stroke="#c53030" stroke-width="3"/></svg>`
+            },
+            'hammer': {
+                name: 'Hammer',
+                svg: (size, length) => `<svg width="${size}" height="${size * length / 100}" viewBox="0 0 100 ${100 * length / 100}"><line x1="50" y1="${20 * length / 100}" x2="50" y2="${70 * length / 100}" stroke="#38a169" stroke-width="3"/><rect x="35" y="${70 * length / 100}" width="30" height="${15 * length / 100}" fill="#48bb78" rx="3"/><line x1="50" y1="${85 * length / 100}" x2="50" y2="${90 * length / 100}" stroke="#38a169" stroke-width="3"/></svg>`
+            },
+            'shooting-star': {
+                name: 'Shooting Star',
+                svg: (size, length) => `<svg width="${size}" height="${size * length / 100}" viewBox="0 0 100 ${100 * length / 100}"><line x1="50" y1="${10 * length / 100}" x2="50" y2="${60 * length / 100}" stroke="#c53030" stroke-width="3"/><rect x="35" y="${60 * length / 100}" width="30" height="${15 * length / 100}" fill="#fc8181" rx="3"/><line x1="50" y1="${75 * length / 100}" x2="50" y2="${80 * length / 100}" stroke="#c53030" stroke-width="3"/></svg>`
+            },
+            'spinning-top': {
+                name: 'Spinning Top',
+                svg: (size, length) => `<svg width="${size}" height="${size * length / 100}" viewBox="0 0 100 ${100 * length / 100}"><line x1="50" y1="${10 * length / 100}" x2="50" y2="${40 * length / 100}" stroke="#718096" stroke-width="3"/><rect x="35" y="${40 * length / 100}" width="30" height="${20 * length / 100}" fill="#a0aec0" rx="3"/><line x1="50" y1="${60 * length / 100}" x2="50" y2="${90 * length / 100}" stroke="#718096" stroke-width="3"/></svg>`
+            },
+            'marubozu-green': {
+                name: 'Marubozu (Green)',
+                svg: (size, length) => `<svg width="${size}" height="${size * length / 100}" viewBox="0 0 100 ${100 * length / 100}"><rect x="35" y="${10 * length / 100}" width="30" height="${80 * length / 100}" fill="#48bb78" rx="3"/></svg>`
+            },
+            'marubozu-red': {
+                name: 'Marubozu (Red)',
+                svg: (size, length) => `<svg width="${size}" height="${size * length / 100}" viewBox="0 0 100 ${100 * length / 100}"><rect x="35" y="${10 * length / 100}" width="30" height="${80 * length / 100}" fill="#fc8181" rx="3"/></svg>`
+            },
+            'dragonfly-doji': {
+                name: 'Dragonfly Doji',
+                svg: (size, length) => `<svg width="${size}" height="${size * length / 100}" viewBox="0 0 100 ${100 * length / 100}"><line x1="50" y1="${20 * length / 100}" x2="50" y2="${75 * length / 100}" stroke="#718096" stroke-width="3"/><rect x="35" y="${75 * length / 100}" width="30" height="${4 * length / 100}" fill="#a0aec0" rx="1"/></svg>`
+            },
+            'gravestone-doji': {
+                name: 'Gravestone Doji',
+                svg: (size, length) => `<svg width="${size}" height="${size * length / 100}" viewBox="0 0 100 ${100 * length / 100}"><rect x="35" y="${20 * length / 100}" width="30" height="${4 * length / 100}" fill="#a0aec0" rx="1"/><line x1="50" y1="${24 * length / 100}" x2="50" y2="${80 * length / 100}" stroke="#718096" stroke-width="3"/></svg>`
+            },
+            'inverted-hammer': {
+                name: 'Inverted Hammer',
+                svg: (size, length) => `<svg width="${size}" height="${size * length / 100}" viewBox="0 0 100 ${100 * length / 100}"><line x1="50" y1="${10 * length / 100}" x2="50" y2="${60 * length / 100}" stroke="#38a169" stroke-width="3"/><rect x="35" y="${60 * length / 100}" width="30" height="${15 * length / 100}" fill="#48bb78" rx="3"/></svg>`
+            },
+            'hanging-man': {
+                name: 'Hanging Man',
+                svg: (size, length) => `<svg width="${size}" height="${size * length / 100}" viewBox="0 0 100 ${100 * length / 100}"><rect x="35" y="${20 * length / 100}" width="30" height="${15 * length / 100}" fill="#fc8181" rx="3"/><line x1="50" y1="${35 * length / 100}" x2="50" y2="${85 * length / 100}" stroke="#c53030" stroke-width="3"/></svg>`
+            },
+            'red-line': {
+                name: 'Red Line',
+                svg: (size, length) => `<span style="color: #fc8181; font-size: ${size}px; line-height: 1;">━</span>`
+            },
+            'green-line': {
+                name: 'Green Line',
+                svg: (size, length) => `<span style="color: #48bb78; font-size: ${size}px; line-height: 1;">━</span>`
+            },
+            'blue-line': {
+                name: 'Blue Line',
+                svg: (size, length) => `<span style="color: #3b82f6; font-size: ${size}px; line-height: 1;">━</span>`
+            },
+            'black-line': {
+                name: 'Black Line',
+                svg: (size, length) => `<span style="color: #000; font-size: ${size}px; line-height: 1;">━</span>`
+            }
+        };
+
+        function initToolbar() {
+            const toolbar = document.getElementById('toolbar');
+            toolbar.innerHTML = '';
+            
+            // Add default candles
+            Object.keys(candleTemplates).forEach(key => {
+                const btn = document.createElement('div');
+                btn.className = 'emoji-btn';
+                btn.onclick = () => addEmoji(key);
+                btn.innerHTML = `
+                    ${candleTemplates[key].svg(40, 100)}
+                    <span>${candleTemplates[key].name}</span>
+                `;
+                toolbar.appendChild(btn);
+            });
+
+            // Add custom emojis
+            customEmojis.forEach((custom, index) => {
+                const btn = document.createElement('div');
+                btn.className = 'emoji-btn';
+                btn.onclick = () => addCustomEmojiToCanvas(index);
+                btn.innerHTML = `
+                    ${custom.html}
+                    <span>${custom.name}</span>
+                `;
+                toolbar.appendChild(btn);
+            });
+        }
+
+        function updateSize(value) {
+            currentSize = parseInt(value);
+            document.getElementById('sizeValue').textContent = value + 'px';
+            
+            // Update selected emoji in real-time
+            if (selectedEmoji) {
+                const type = selectedEmoji.dataset.type;
+                const length = parseInt(selectedEmoji.dataset.length) || currentLength;
+                
+                if (candleTemplates[type]) {
+                    selectedEmoji.innerHTML = candleTemplates[type].svg(currentSize, length);
+                    selectedEmoji.dataset.size = currentSize;
+                }
+            }
+        }
+
+        function updateLength(value) {
+            currentLength = parseInt(value);
+            document.getElementById('lengthValue').textContent = value + '%';
+            
+            // Update selected emoji in real-time
+            if (selectedEmoji) {
+                const type = selectedEmoji.dataset.type;
+                const size = parseInt(selectedEmoji.dataset.size) || currentSize;
+                
+                if (candleTemplates[type]) {
+                    selectedEmoji.innerHTML = candleTemplates[type].svg(size, currentLength);
+                    selectedEmoji.dataset.length = currentLength;
+                }
+            }
+        }
+
+        function addEmoji(type) {
+            saveHistory();
+            const canvas = document.getElementById('canvas');
+            const emoji = document.createElement('div');
+            emoji.className = 'draggable-emoji';
+            emoji.dataset.type = type;
+            emoji.dataset.size = currentSize;
+            emoji.dataset.length = currentLength;
+            emoji.id = 'emoji-' + emojiCounter++;
+            
+            const template = candleTemplates[type].svg(currentSize, currentLength);
+            emoji.innerHTML = template;
+            
+            emoji.style.left = '50px';
+            emoji.style.top = '50px';
+            
+            emoji.addEventListener('mousedown', startDrag);
+            emoji.addEventListener('touchstart', startDrag);
+            
+            canvas.appendChild(emoji);
+            bringToFront(emoji);
+        }
+
+        function addCustomEmojiToCanvas(index) {
+            saveHistory();
+            const canvas = document.getElementById('canvas');
+            const custom = customEmojis[index];
+            
+            const emoji = document.createElement('div');
+            emoji.className = 'draggable-emoji';
+            emoji.dataset.type = 'custom-' + index;
+            emoji.id = 'emoji-' + emojiCounter++;
+            emoji.innerHTML = custom.html;
+            
+            emoji.style.left = '50px';
+            emoji.style.top = '50px';
+            
+            emoji.addEventListener('mousedown', startDrag);
+            emoji.addEventListener('touchstart', startDrag);
+            
+            canvas.appendChild(emoji);
+            bringToFront(emoji);
+        }
+
+        function startDrag(e) {
+            e.preventDefault();
+            e.stopPropagation();
+            selectedEmoji = e.currentTarget;
+            bringToFront(selectedEmoji);
+            
+            const rect = selectedEmoji.getBoundingClientRect();
+            const canvas = document.getElementById('canvas').getBoundingClientRect();
+            
+            const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+            const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+            
+            offsetX = clientX - rect.left;
+            offsetY = clientY - rect.top;
+            
+            isDragging = true;
+            
+            document.addEventListener('mousemove', drag);
+            document.addEventListener('mouseup', stopDrag);
+            document.addEventListener('touchmove', drag, { passive: false });
+            document.addEventListener('touchend', stopDrag);
+        }
+
+        function drag(e) {
+            if (!isDragging || !selectedEmoji) return;
+            
+            e.preventDefault();
+            const canvas = document.getElementById('canvas').getBoundingClientRect();
+            
+            const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+            const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+            
+            let x = clientX - canvas.left - offsetX;
+            let y = clientY - canvas.top - offsetY;
+            
+            x = Math.max(0, Math.min(x, canvas.width - selectedEmoji.offsetWidth));
+            y = Math.max(0, Math.min(y, canvas.height - selectedEmoji.offsetHeight));
+            
+            selectedEmoji.style.left = x + 'px';
+            selectedEmoji.style.top = y + 'px';
+        }
+
+        function stopDrag() {
+            isDragging = false;
+            
+            document.removeEventListener('mousemove', drag);
+            document.removeEventListener('mouseup', stopDrag);
+            document.removeEventListener('touchmove', drag);
+            document.removeEventListener('touchend', stopDrag);
+        }
+
+        function bringToFront(emoji) {
+            const allEmojis = document.querySelectorAll('.draggable-emoji');
+            allEmojis.forEach((e, index) => {
+                e.style.zIndex = index + 1;
+                e.classList.remove('selected');
+            });
+            
+            const maxZ = allEmojis.length + 1;
+            emoji.style.zIndex = maxZ;
+            emoji.classList.add('selected');
+            
+            // Sync sliders with selected emoji's current values
+            if (emoji.dataset.size) {
+                currentSize = parseInt(emoji.dataset.size);
+                document.getElementById('sizeSlider').value = currentSize;
+                document.getElementById('sizeValue').textContent = currentSize + 'px';
+            }
+            
+            if (emoji.dataset.length) {
+                currentLength = parseInt(emoji.dataset.length);
+                document.getElementById('lengthSlider').value = currentLength;
+                document.getElementById('lengthValue').textContent = currentLength + '%';
+            }
+        }
+
+        function moveSelected(deltaX, deltaY) {
+            if (!selectedEmoji) {
+                alert('Select an emoji first by clicking on it!');
+                return;
+            }
+            
+            const currentLeft = parseInt(selectedEmoji.style.left) || 0;
+            const currentTop = parseInt(selectedEmoji.style.top) || 0;
+            
+            const canvas = document.getElementById('canvas').getBoundingClientRect();
+            
+            let newX = currentLeft + deltaX;
+            let newY = currentTop + deltaY;
+            
+            newX = Math.max(0, Math.min(newX, canvas.width - selectedEmoji.offsetWidth));
+            newY = Math.max(0, Math.min(newY, canvas.height - selectedEmoji.offsetHeight));
+            
+            selectedEmoji.style.left = newX + 'px';
+            selectedEmoji.style.top = newY + 'px';
+        }
+
+        function saveHistory() {
+            const canvas = document.getElementById('canvas');
+            history.push(canvas.innerHTML);
+            if (history.length > 20) history.shift();
+        }
+
+        function undo() {
+            if (history.length === 0) {
+                alert('Nothing to undo!');
+                return;
+            }
+            
+            const canvas = document.getElementById('canvas');
+            canvas.innerHTML = history.pop();
+            
+            // Re-attach event listeners
+            canvas.querySelectorAll('.draggable-emoji').forEach(emoji => {
+                emoji.addEventListener('mousedown', startDrag);
+                emoji.addEventListener('touchstart', startDrag);
+            });
+        }
+
+        function clearCanvas() {
+            if (confirm('Clear all emojis from canvas?')) {
+                saveHistory();
+                document.getElementById('canvas').innerHTML = '';
+                selectedEmoji = null;
+            }
+        }
+
+        function saveCanvas() {
+            const canvas = document.getElementById('canvas');
+            const emojis = Array.from(canvas.querySelectorAll('.draggable-emoji'));
+            
+            if (emojis.length === 0) {
+                alert('Canvas is empty! Add some emojis first.');
+                return;
+            }
+            
+            const layout = emojis.map(emoji => ({
+                type: emoji.dataset.type,
+                size: emoji.dataset.size,
+                length: emoji.dataset.length,
+                left: emoji.style.left,
+                top: emoji.style.top,
+                zIndex: emoji.style.zIndex,
+                html: emoji.innerHTML
+            }));
+            
+            localStorage.setItem('chartBuilderLayout', JSON.stringify(layout));
+            alert('✅ Layout saved successfully!');
+        }
+
+        function cancelChanges() {
+            if (confirm('Discard all changes and clear canvas?')) {
+                document.getElementById('canvas').innerHTML = '';
+                selectedEmoji = null;
+                history = [];
+            }
+        }
+
+        function addCustomEmoji() {
+            const canvas = document.getElementById('canvas');
+            const emojis = canvas.querySelectorAll('.draggable-emoji');
+            
+            if (emojis.length === 0) {
+                alert('Add some emojis to the canvas first!');
+                return;
+            }
+            
+            const name = prompt('Enter a name for this custom emoji:');
+            if (!name) return;
+            
+            // Calculate bounding box
+            let minX = Infinity, minY = Infinity, maxX = 0, maxY = 0;
+            
+            emojis.forEach(emoji => {
+                const left = parseInt(emoji.style.left);
+                const top = parseInt(emoji.style.top);
+                const width = emoji.offsetWidth;
+                const height = emoji.offsetHeight;
+                
+                minX = Math.min(minX, left);
+                minY = Math.min(minY, top);
+                maxX = Math.max(maxX, left + width);
+                maxY = Math.max(maxY, top + height);
+            });
+            
+            const width = maxX - minX;
+            const height = maxY - minY;
+            
+            // Create combined HTML
+            let html = `<div style="position: relative; width: ${width}px; height: ${height}px; display: inline-block;">`;
+            
+            emojis.forEach(emoji => {
+                const left = parseInt(emoji.style.left) - minX;
+                const top = parseInt(emoji.style.top) - minY;
+                html += `<div style="position: absolute; left: ${left}px; top: ${top}px;">${emoji.innerHTML}</div>`;
+            });
+            
+            html += '</div>';
+            
+            customEmojis.push({ name, html, width, height });
+            localStorage.setItem('customChartEmojis', JSON.stringify(customEmojis));
+            
+            updateCustomEmojisList();
+            initToolbar();
+            
+            alert(`✅ Custom emoji "${name}" added to toolbar!`);
+        }
+
+        function updateCustomEmojisList() {
+            const list = document.getElementById('customEmojisList');
+            list.innerHTML = '';
+            
+            if (customEmojis.length === 0) {
+                list.innerHTML = '<div style="text-align: center; color: var(--text-muted); padding: 20px;">No custom emojis yet!</div>';
+                return;
+            }
+            
+            customEmojis.forEach((custom, index) => {
+                const item = document.createElement('div');
+                item.className = 'custom-emoji-item';
+                item.innerHTML = `
+                    <div style="display: flex; align-items: center; gap: 10px;">
+                        ${custom.html}
+                        <span>${custom.name}</span>
+                    </div>
+                    <button class="btn btn-danger" style="padding: 6px 12px; font-size: 0.8em;" onclick="deleteCustomEmoji(${index})">🗑️</button>
+                `;
+                list.appendChild(item);
+            });
+        }
+
+        function deleteCustomEmoji(index) {
+            if (confirm('Delete this custom emoji?')) {
+                customEmojis.splice(index, 1);
+                localStorage.setItem('customChartEmojis', JSON.stringify(customEmojis));
+                updateCustomEmojisList();
+                initToolbar();
+            }
+        }
+
+        // Initialize on load
+        window.addEventListener('load', () => {
+            loadCustomEmojis();
+            initToolbar();
+            
+            // Load saved layout if exists
+            const saved = localStorage.getItem('chartBuilderLayout');
+            if (saved) {
+                const layout = JSON.parse(saved);
+                const canvas = document.getElementById('canvas');
+                
+                layout.forEach(item => {
+                    const emoji = document.createElement('div');
+                    emoji.className = 'draggable-emoji';
+                    emoji.dataset.type = item.type;
+                    emoji.dataset.size = item.size;
+                    emoji.dataset.length = item.length;
+                    emoji.id = 'emoji-' + emojiCounter++;
+                    emoji.innerHTML = item.html;
+                    
+                    emoji.style.left = item.left;
+                    emoji.style.top = item.top;
+                    emoji.style.zIndex = item.zIndex;
+                    
+                    emoji.addEventListener('mousedown', startDrag);
+                    emoji.addEventListener('touchstart', startDrag);
+                    
+                    canvas.appendChild(emoji);
+                });
+            }
+        });
+    </script>
+</body>
+</html>
